@@ -1,0 +1,1608 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Royal Blackjack 21 — Casino Card Game</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Playfair+Display:wght@700;800;900&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --felt-center: #156b42;
+      --felt-mid: #0e5232;
+      --felt-edge: #07301d;
+      --gold: #f59e0b;
+      --gold-light: #fcd34d;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background: radial-gradient(ellipse at center, var(--felt-center) 0%, var(--felt-mid) 52%, var(--felt-edge) 100%);
+      color: #f8fafc;
+      min-height: 100vh;
+      margin: 0;
+      overflow-x: hidden;
+      position: relative;
+    }
+
+    /* Subtle casino felt weave texture */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background-image: radial-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 0);
+      background-size: 16px 16px;
+      z-index: 0;
+    }
+
+    .serif-title {
+      font-family: 'Playfair Display', Georgia, serif;
+    }
+
+    .mono {
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    /* Table Arc Markings */
+    .table-arc {
+      border: 2px solid rgba(252, 211, 77, 0.18);
+      border-top: none;
+      border-bottom-left-radius: 9999px;
+      border-bottom-right-radius: 9999px;
+      pointer-events: none;
+    }
+
+    /* Playing Card 3D Flip & Deal Slide Animations */
+    .card-slot {
+      width: clamp(68px, 15vw, 102px);
+      height: clamp(98px, 21.5vw, 146px);
+      perspective: 900px;
+      position: relative;
+      flex-shrink: 0;
+      transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), margin 0.25s ease;
+    }
+
+    .card-slot:not(:first-child) {
+      margin-left: clamp(-24px, -4vw, -30px);
+    }
+
+    .card-deal-anim {
+      animation: dealSlide 0.36s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    @keyframes dealSlide {
+      0% {
+        opacity: 0;
+        transform: translate(110px, -130px) rotate(14deg) scale(0.75);
+      }
+      100% {
+        opacity: 1;
+        transform: translate(0, 0) rotate(0deg) scale(1);
+      }
+    }
+
+    .card-inner {
+      width: 100%;
+      height: 100%;
+      position: relative;
+      transform-style: preserve-3d;
+      transition: transform 0.55s cubic-bezier(0.34, 1.4, 0.64, 1);
+      border-radius: 10px;
+      box-shadow: 0 10px 20px -5px rgba(0, 0, 0, 0.55), 0 2px 6px rgba(0, 0, 0, 0.35);
+    }
+
+    .card-inner.flipped {
+      transform: rotateY(180deg);
+    }
+
+    .card-face {
+      position: absolute;
+      inset: 0;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      border-radius: 10px;
+      overflow: hidden;
+    }
+
+    .card-front {
+      background: linear-gradient(165deg, #ffffff 0%, #f1f5f9 100%);
+      border: 1.5px solid #cbd5e1;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: clamp(4px, 1vw, 7px);
+    }
+
+    .card-back {
+      transform: rotateY(180deg);
+      background: #1e293b;
+      border: 2px solid #f8fafc;
+      padding: 4px;
+    }
+
+    .card-back-pattern {
+      width: 100%;
+      height: 100%;
+      border-radius: 6px;
+      background-color: #991b1b;
+      background-image:
+        repeating-linear-gradient(45deg, rgba(255,255,255,0.12) 0, rgba(255,255,255,0.12) 2px, transparent 2px, transparent 8px),
+        repeating-linear-gradient(-45deg, rgba(255,255,255,0.12) 0, rgba(255,255,255,0.12) 2px, transparent 2px, transparent 8px);
+      border: 1.5px solid rgba(252, 211, 77, 0.65);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Casino Poker Chips */
+    .poker-chip {
+      width: clamp(50px, 12vw, 64px);
+      height: clamp(50px, 12vw, 64px);
+      border-radius: 9999px;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: clamp(12px, 3vw, 15px);
+      color: #ffffff;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.75);
+      box-shadow:
+        0 6px 12px rgba(0, 0, 0, 0.5),
+        inset 0 2px 3px rgba(255, 255, 255, 0.45),
+        inset 0 -3px 5px rgba(0, 0, 0, 0.45);
+      border: 4px dashed rgba(255, 255, 255, 0.85);
+      transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1), filter 0.14s ease;
+      cursor: pointer;
+    }
+
+    .poker-chip::before {
+      content: '';
+      position: absolute;
+      inset: 5px;
+      border-radius: 9999px;
+      border: 1.5px solid rgba(255, 255, 255, 0.45);
+      pointer-events: none;
+    }
+
+    .poker-chip:hover:not(:disabled) {
+      transform: translateY(-4px) scale(1.06);
+      filter: brightness(1.08);
+    }
+
+    .poker-chip:active:not(:disabled) {
+      transform: translateY(1px) scale(0.96);
+    }
+
+    .poker-chip:disabled {
+      opacity: 0.38;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .chip-10 { background: radial-gradient(circle at 35% 35%, #3b82f6, #1d4ed8); }
+    .chip-25 { background: radial-gradient(circle at 35% 35%, #10b981, #047857); }
+    .chip-50 { background: radial-gradient(circle at 35% 35%, #ef4444, #b91c1c); }
+    .chip-100 { background: radial-gradient(circle at 35% 35%, #334155, #0f172a); border-color: #fbbf24; color: #fde68a; }
+
+    /* Active Split Hand Glow */
+    .split-hand-box {
+      border-radius: 16px;
+      padding: 10px 14px;
+      transition: all 0.25s ease;
+      border: 1.5px solid transparent;
+    }
+    .split-hand-active {
+      background: rgba(255, 255, 255, 0.08);
+      border-color: rgba(250, 204, 21, 0.75);
+      box-shadow: 0 0 24px rgba(250, 204, 21, 0.16);
+    }
+
+    /* Tactile Casino Buttons */
+    .btn-casino {
+      transition: all 0.14s ease;
+    }
+    .btn-casino:active:not(:disabled) {
+      transform: translateY(1px) scale(0.97);
+    }
+    .btn-casino:disabled {
+      opacity: 0.38;
+      cursor: not-allowed;
+    }
+
+    /* Result Banner Pop */
+    @keyframes popBanner {
+      0% { opacity: 0; transform: scale(0.82) translateY(8px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    .banner-pop {
+      animation: popBanner 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+  </style>
+</head>
+<body class="flex flex-col justify-between min-h-screen relative z-10">
+
+  <!-- Top Navigation & Bankroll / Shoe / Stats Header -->
+  <header class="w-full max-w-6xl mx-auto px-3 sm:px-6 pt-3 pb-2 flex flex-wrap items-center justify-between gap-2.5 z-20">
+    <!-- Brand & Shoe Indicator -->
+    <div class="flex items-center gap-3">
+      <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-400 to-amber-600 flex items-center justify-center shadow-lg shadow-black/30 text-slate-950 font-black text-xl border border-amber-200/60">
+        ♠
+      </div>
+      <div>
+        <h1 class="serif-title text-lg sm:text-xl font-black tracking-wide text-amber-300 leading-tight drop-shadow">
+          ROYAL BLACKJACK 21
+        </h1>
+        <div class="flex items-center gap-2 text-[11px] text-emerald-200/80">
+          <span>6-Deck Shoe</span>
+          <span>•</span>
+          <div class="flex items-center gap-1.5" title="Remaining cards before cut-card reshuffle">
+            <div class="w-16 h-2 bg-black/40 rounded-full overflow-hidden border border-white/15">
+              <div id="shoe-bar" class="h-full bg-amber-400 transition-all duration-300" style="width: 100%"></div>
+            </div>
+            <span id="shoe-count" class="mono text-[10px] text-amber-200">312</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Center/Right Controls: Bankroll, Helper Toggle, Sound, Stats -->
+    <div class="flex items-center flex-wrap gap-2">
+      <!-- Strategy / Card Count Helper Toggle -->
+      <button id="btn-helper" onclick="toggleHelper()" class="btn-casino px-2.5 py-1.5 rounded-xl bg-black/35 hover:bg-black/50 border border-white/15 text-xs font-semibold text-emerald-100 flex items-center gap-1.5" title="Toggle Basic Strategy & Hi-Lo Count Helper">
+        <span>🧠</span>
+        <span class="hidden sm:inline">Strategy Hint:</span>
+        <span id="helper-state" class="text-amber-300 font-bold">OFF</span>
+      </button>
+
+      <!-- Session Stats Button -->
+      <button onclick="toggleStatsModal(true)" class="btn-casino px-2.5 py-1.5 rounded-xl bg-black/35 hover:bg-black/50 border border-white/15 text-xs font-semibold text-emerald-100 flex items-center gap-1.5" title="View Session Statistics">
+        <span>📊</span>
+        <span class="hidden md:inline">Stats</span>
+      </button>
+
+      <!-- Sound Mute Toggle -->
+      <button id="btn-sound" onclick="toggleSound()" class="btn-casino px-2.5 py-1.5 rounded-xl bg-black/35 hover:bg-black/50 border border-white/15 text-xs font-semibold text-emerald-100 flex items-center gap-1" title="Toggle Sound">
+        <span id="sound-icon">🔊</span>
+      </button>
+
+      <!-- Bankroll Pill -->
+      <div class="flex items-center gap-2 bg-black/50 border border-amber-400/40 px-3.5 py-1.5 rounded-xl shadow-inner">
+        <span class="text-[11px] uppercase tracking-wider text-amber-200/80 font-bold">Bankroll</span>
+        <span id="bankroll-display" class="mono text-sm sm:text-base font-extrabold text-amber-300">$1,000</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Casino Felt Table Area -->
+  <main class="flex-1 w-full max-w-5xl mx-auto px-3 sm:px-6 py-2 flex flex-col items-center justify-between relative">
+
+    <!-- Decorative Felt Arc & Rules Inscription -->
+    <div class="table-arc absolute top-0 left-1/2 -translate-x-1/2 w-[92%] max-w-3xl h-[56%] flex flex-col items-center justify-end pb-6">
+      <div class="text-center opacity-35 select-none px-4">
+        <div class="serif-title text-sm sm:text-lg font-extrabold tracking-[0.22em] text-amber-200 uppercase">
+          BLACKJACK PAYS 3 TO 2
+        </div>
+        <div class="text-[10px] sm:text-xs tracking-[0.18em] text-emerald-100 uppercase mt-0.5 font-semibold">
+          DEALER HITS SOFT 16 • STANDS ON ALL 17s • INSURANCE PAYS 2 TO 1
+        </div>
+      </div>
+    </div>
+
+    <!-- DEALER ZONE -->
+    <section class="w-full flex flex-col items-center mt-1 sm:mt-3 z-10">
+      <div class="flex items-center gap-2 mb-2">
+        <span class="text-xs uppercase tracking-widest font-bold text-emerald-200/85">Dealer</span>
+        <span id="dealer-score-badge" class="hidden mono text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-black/55 border border-white/20 text-white shadow">
+          0
+        </span>
+      </div>
+
+      <div id="dealer-cards" class="flex items-center justify-center min-h-[104px] sm:min-h-[148px]">
+        <!-- Dealer cards rendered here -->
+      </div>
+    </section>
+
+    <!-- CENTER STATUS / BANNER / STRATEGY & COUNT HUD -->
+    <section class="w-full max-w-xl my-2 flex flex-col items-center justify-center gap-2 z-20 min-h-[68px]">
+      <!-- Main Outcome / Prompt Banner -->
+      <div id="table-banner" class="px-5 py-2 rounded-2xl bg-black/55 border border-amber-400/35 backdrop-blur-sm text-center shadow-lg">
+        <p id="banner-text" class="text-xs sm:text-sm font-bold text-amber-200 tracking-wide">
+          Place your wager below to deal a hand
+        </p>
+      </div>
+
+      <!-- Optional Basic Strategy & Hi-Lo Card Counting Bar -->
+      <div id="helper-bar" class="hidden w-full flex flex-wrap items-center justify-center gap-2 text-[11px]">
+        <div class="px-3 py-1 rounded-xl bg-slate-950/80 border border-indigo-400/40 text-indigo-200 flex items-center gap-1.5 shadow">
+          <span class="font-bold text-indigo-400">Basic Strategy:</span>
+          <span id="strategy-advice" class="font-extrabold text-white">Place Bet</span>
+        </div>
+        <div class="px-3 py-1 rounded-xl bg-slate-950/80 border border-emerald-400/40 text-emerald-200 flex items-center gap-1.5 shadow">
+          <span class="font-bold text-emerald-400">Hi-Lo Count:</span>
+          <span id="running-count" class="mono font-bold text-white">RC 0</span>
+          <span class="text-slate-500">|</span>
+          <span id="true-count" class="mono font-bold text-amber-300">TC 0.0</span>
+        </div>
+      </div>
+
+      <!-- Insurance Decision Prompt (Appears when Dealer upcard is Ace) -->
+      <div id="insurance-prompt" class="hidden banner-pop w-full max-w-md rounded-2xl bg-slate-900/95 border-2 border-amber-400 p-3.5 shadow-2xl text-center">
+        <div class="text-xs font-extrabold uppercase tracking-wider text-amber-300 mb-1">
+          🛡️ Dealer Shows an Ace — Insurance?
+        </div>
+        <p class="text-[11px] text-slate-300 mb-3">
+          Protect against Dealer Blackjack for <strong id="insurance-cost" class="text-white">$0</strong> (Pays 2:1).
+        </p>
+        <div class="flex items-center justify-center gap-2.5">
+          <button onclick="resolveInsurance(true)" id="btn-insure-yes" class="btn-casino flex-1 py-2 px-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-xs shadow">
+            Take Insurance
+          </button>
+          <button onclick="resolveInsurance(false)" class="btn-casino flex-1 py-2 px-3 rounded-xl bg-slate-700 hover:bg-slate-600 text-white font-bold text-xs border border-slate-500">
+            No Thanks
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- PLAYER ZONE (Supports 1 primary hand or 2 split hands) -->
+    <section class="w-full flex flex-col items-center mb-1 sm:mb-2 z-10">
+      <div id="player-hands-container" class="flex flex-wrap items-center justify-center gap-3 sm:gap-6 w-full">
+        <!-- Player hand(s) rendered here -->
+      </div>
+
+      <!-- Active Wager Display Circle -->
+      <div class="mt-2.5 flex items-center gap-3">
+        <div class="px-4 py-1.5 rounded-full bg-black/50 border border-amber-400/45 flex items-center gap-2 shadow-inner">
+          <span class="text-[11px] uppercase tracking-wider font-bold text-emerald-200/80">Current Bet</span>
+          <span id="current-bet-display" class="mono text-sm sm:text-base font-black text-amber-300">$0</span>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Bottom Action & Betting Dock -->
+  <footer class="w-full bg-slate-950/85 border-t border-white/10 backdrop-blur-md px-3 sm:px-6 py-3 z-20">
+    <div class="max-w-4xl mx-auto">
+
+      <!-- PHASE 1: BETTING CONTROLS -->
+      <div id="controls-betting" class="flex flex-col sm:flex-row items-center justify-between gap-3">
+        <!-- Chip Rack -->
+        <div class="flex items-center justify-center gap-2.5 sm:gap-3.5">
+          <button onclick="placeChip(10)" id="chip-btn-10" class="poker-chip chip-10">$10</button>
+          <button onclick="placeChip(25)" id="chip-btn-25" class="poker-chip chip-25">$25</button>
+          <button onclick="placeChip(50)" id="chip-btn-50" class="poker-chip chip-50">$50</button>
+          <button onclick="placeChip(100)" id="chip-btn-100" class="poker-chip chip-100">$100</button>
+        </div>
+
+        <!-- Bet Utility & Deal Buttons -->
+        <div class="flex items-center gap-2 w-full sm:w-auto justify-center">
+          <button onclick="clearBet()" id="btn-clear" class="btn-casino px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-xs border border-slate-600">
+            Clear
+          </button>
+          <button onclick="rebet()" id="btn-rebet" class="btn-casino px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-300 font-bold text-xs border border-amber-500/40">
+            Rebet
+          </button>
+          <button onclick="dealInitialHands()" id="btn-deal" class="btn-casino px-6 py-2.5 rounded-xl bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-slate-950 font-black text-sm tracking-wide shadow-lg shadow-amber-500/25">
+            DEAL
+          </button>
+        </div>
+      </div>
+
+      <!-- PHASE 2: IN-HAND PLAYER ACTION CONTROLS -->
+      <div id="controls-playing" class="hidden grid grid-cols-4 gap-2 sm:gap-3 max-w-xl mx-auto">
+        <button onclick="playerHit()" id="btn-hit" class="btn-casino py-3 px-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs sm:text-sm shadow-lg shadow-emerald-500/20">
+          HIT
+        </button>
+        <button onclick="playerStand()" id="btn-stand" class="btn-casino py-3 px-2 rounded-xl bg-rose-500 hover:bg-rose-400 text-white font-black text-xs sm:text-sm shadow-lg shadow-rose-500/20">
+          STAND
+        </button>
+        <button onclick="playerDouble()" id="btn-double" class="btn-casino py-3 px-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs sm:text-sm shadow-lg shadow-amber-500/20">
+          DOUBLE
+        </button>
+        <button onclick="playerSplit()" id="btn-split" class="btn-casino py-3 px-2 rounded-xl bg-indigo-500 hover:bg-indigo-400 text-white font-black text-xs sm:text-sm shadow-lg shadow-indigo-500/20">
+          SPLIT
+        </button>
+      </div>
+
+      <!-- PHASE 3: ROUND OVER / NEW HAND -->
+      <div id="controls-gameover" class="hidden flex items-center justify-center gap-3">
+        <button onclick="prepareNextRound(false)" class="btn-casino px-6 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs sm:text-sm border border-slate-600">
+          Change Bet
+        </button>
+        <button onclick="prepareNextRound(true)" id="btn-rebet-deal" class="btn-casino px-6 py-3 rounded-xl bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-slate-950 font-black text-xs sm:text-sm shadow-lg shadow-amber-500/25">
+          Rebet & Deal
+        </button>
+      </div>
+
+    </div>
+  </footer>
+
+  <!-- Out of Funds / Bankroll Reload Modal -->
+  <div id="broke-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-amber-500/50 rounded-3xl max-w-sm w-full p-6 text-center shadow-2xl">
+      <div class="text-4xl mb-2">💸</div>
+      <h2 class="serif-title text-2xl font-black text-white mb-1">Out of Chips!</h2>
+      <p class="text-xs text-slate-300 mb-5 leading-relaxed">
+        Your bankroll has run dry. Reload a fresh $1,000 complimentary house marker to keep playing!
+      </p>
+      <button onclick="resetBankroll()" class="btn-casino w-full py-3 rounded-xl bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-slate-950 font-black text-sm shadow-lg shadow-amber-500/25">
+        Reload $1,000 Bankroll
+      </button>
+    </div>
+  </div>
+
+  <!-- Session Stats & Bankroll Management Modal -->
+  <div id="stats-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-3xl max-w-md w-full p-6 shadow-2xl">
+      <div class="flex items-center justify-between mb-4">
+        <h2 class="serif-title text-xl font-black text-amber-300">Session Statistics</h2>
+        <button onclick="toggleStatsModal(false)" class="w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-sm">✕</button>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2.5 mb-5">
+        <div class="bg-slate-800/80 border border-slate-700 rounded-2xl p-3">
+          <div class="text-[11px] text-slate-400 font-semibold">Hands Played</div>
+          <div id="stat-hands" class="mono text-xl font-extrabold text-white mt-0.5">0</div>
+        </div>
+        <div class="bg-slate-800/80 border border-slate-700 rounded-2xl p-3">
+          <div class="text-[11px] text-slate-400 font-semibold">Win Rate</div>
+          <div id="stat-winrate" class="mono text-xl font-extrabold text-emerald-400 mt-0.5">0%</div>
+        </div>
+        <div class="bg-slate-800/80 border border-slate-700 rounded-2xl p-3">
+          <div class="text-[11px] text-slate-400 font-semibold">Wins / Blackjacks</div>
+          <div class="mono text-base font-extrabold text-amber-300 mt-0.5">
+            <span id="stat-wins">0</span> <span class="text-xs text-slate-400 font-normal">(<span id="stat-bjs">0</span> BJ)</span>
+          </div>
+        </div>
+        <div class="bg-slate-800/80 border border-slate-700 rounded-2xl p-3">
+          <div class="text-[11px] text-slate-400 font-semibold">Losses / Pushes</div>
+          <div class="mono text-base font-extrabold text-slate-200 mt-0.5">
+            <span id="stat-losses">0</span> <span class="text-xs text-slate-400 font-normal">/ <span id="stat-pushes">0</span> P</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex gap-2.5">
+        <button onclick="resetBankroll(); toggleStatsModal(false);" class="btn-casino flex-1 py-2.5 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 border border-rose-500/40 text-rose-300 font-bold text-xs">
+          Reset Bankroll ($1,000)
+        </button>
+        <button onclick="toggleStatsModal(false)" class="btn-casino flex-1 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs border border-slate-600">
+          Close
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * ============================================================================
+     * WEB AUDIO API CASINO SOUND SYNTHESIZER
+     * ============================================================================
+     */
+    const CasinoAudio = (() => {
+      let ctx = null;
+      let muted = false;
+
+      function init() {
+        if (!ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) ctx = new AudioCtx();
+        }
+        if (ctx && ctx.state === 'suspended') {
+          ctx.resume();
+        }
+      }
+
+      function playNoiseBurst(duration, filterFreq, gainVal = 0.14) {
+        if (muted) return;
+        init();
+        if (!ctx) return;
+        const bufferSize = ctx.sampleRate * duration;
+        const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) {
+          data[i] = Math.random() * 2 - 1;
+        }
+        const noise = ctx.createBufferSource();
+        noise.buffer = buffer;
+
+        const filter = ctx.createBiquadFilter();
+        filter.type = 'bandpass';
+        filter.frequency.value = filterFreq;
+        filter.Q.value = 1.4;
+
+        const gain = ctx.createGain();
+        const now = ctx.currentTime;
+        gain.gain.setValueAtTime(gainVal, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+        noise.connect(filter);
+        filter.connect(gain);
+        gain.connect(ctx.destination);
+        noise.start(now);
+      }
+
+      function playTone(freq, type, duration, gainVal = 0.12, delay = 0) {
+        if (muted) return;
+        init();
+        if (!ctx) return;
+        const now = ctx.currentTime + delay;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        gain.gain.setValueAtTime(gainVal, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + duration);
+      }
+
+      return {
+        toggle() {
+          muted = !muted;
+          return muted;
+        },
+        cardSlide() {
+          playNoiseBurst(0.09, 1800, 0.16);
+        },
+        cardFlip() {
+          playNoiseBurst(0.07, 2600, 0.18);
+          playTone(420, 'triangle', 0.05, 0.06, 0.01);
+        },
+        chip() {
+          playTone(1650, 'sine', 0.05, 0.12, 0);
+          playTone(2450, 'sine', 0.06, 0.09, 0.025);
+        },
+        win() {
+          playTone(523.25, 'triangle', 0.16, 0.14, 0);
+          playTone(659.25, 'triangle', 0.16, 0.14, 0.09);
+          playTone(783.99, 'triangle', 0.28, 0.16, 0.18);
+        },
+        blackjack() {
+          const notes = [523.25, 659.25, 783.99, 1046.5];
+          notes.forEach((n, i) => playTone(n, 'triangle', 0.24, 0.16, i * 0.08));
+        },
+        lose() {
+          playTone(310, 'sawtooth', 0.18, 0.09, 0);
+          playTone(235, 'sawtooth', 0.28, 0.09, 0.12);
+        },
+        push() {
+          playTone(440, 'sine', 0.14, 0.1, 0);
+          playTone(440, 'sine', 0.14, 0.1, 0.12);
+        },
+        shuffle() {
+          for (let i = 0; i < 6; i++) {
+            setTimeout(() => playNoiseBurst(0.05, 1400 + i * 200, 0.12), i * 55);
+          }
+        }
+      };
+    })();
+
+    function toggleSound() {
+      const isMuted = CasinoAudio.toggle();
+      document.getElementById('sound-icon').textContent = isMuted ? '🔇' : '🔊';
+    }
+
+    /**
+     * ============================================================================
+     * SVG SUIT ARTWORK & CARD RENDERING HELPERS
+     * ============================================================================
+     */
+    const SUITS = {
+      spades: {
+        symbol: '♠',
+        colorClass: 'text-slate-900',
+        fill: '#0f172a',
+        svg: `<svg viewBox="0 0 24 24" class="w-full h-full"><path fill="#0f172a" d="M12 2C9 6.2 4 9.6 4 14c0 2.8 2.2 5 5 5 1.5 0 2.8-.6 3.7-1.6L11.2 22h1.6l-1.5-4.6c.9 1 2.2 1.6 3.7 1.6 2.8 0 5-2.2 5-5 0-4.4-5-7.8-8-12z"/></svg>`
+      },
+      hearts: {
+        symbol: '♥',
+        colorClass: 'text-red-600',
+        fill: '#dc2626',
+        svg: `<svg viewBox="0 0 24 24" class="w-full h-full"><path fill="#dc2626" d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>`
+      },
+      diamonds: {
+        symbol: '♦',
+        colorClass: 'text-red-600',
+        fill: '#dc2626',
+        svg: `<svg viewBox="0 0 24 24" class="w-full h-full"><path fill="#dc2626" d="M12 2L4.5 12 12 22l7.5-10L12 2z"/></svg>`
+      },
+      clubs: {
+        symbol: '♣',
+        colorClass: 'text-slate-900',
+        fill: '#0f172a',
+        svg: `<svg viewBox="0 0 24 24" class="w-full h-full"><path fill="#0f172a" d="M12 3a4.2 4.2 0 0 0-4.2 4.2c0 1.2.5 2.3 1.3 3A4.3 4.3 0 0 0 4 14.3 4.3 4.3 0 0 0 8.3 18.6c1.2 0 2.3-.5 3.1-1.3L10.3 22h3.4l-1.1-4.7c.8.8 1.9 1.3 3.1 1.3a4.3 4.3 0 0 0 4.3-4.3 4.3 4.3 0 0 0-5.1-4.1c.8-.7 1.3-1.8 1.3-3A4.2 4.2 0 0 0 12 3z"/></svg>`
+      }
+    };
+
+    const RANKS = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
+
+    function createCardElement(card, animateDeal = true) {
+      const suitInfo = SUITS[card.suit];
+      const slot = document.createElement('div');
+      slot.className = `card-slot ${animateDeal ? 'card-deal-anim' : ''}`;
+
+      const inner = document.createElement('div');
+      inner.className = `card-inner ${card.faceDown ? 'flipped' : ''}`;
+
+      const isFaceCard = ['J', 'Q', 'K'].includes(card.rank);
+      const centerArt = isFaceCard
+        ? `<div class="w-9 h-9 sm:w-12 sm:h-12 rounded-lg border border-slate-300/80 bg-slate-100/80 flex flex-col items-center justify-center">
+             <span class="serif-title text-base sm:text-xl font-black ${suitInfo.colorClass} leading-none">${card.rank}</span>
+             <div class="w-3.5 h-3.5 sm:w-4 sm:h-4 mt-0.5">${suitInfo.svg}</div>
+           </div>`
+        : `<div class="w-7 h-7 sm:w-10 sm:h-10">${suitInfo.svg}</div>`;
+
+      inner.innerHTML = `
+        <div class="card-face card-front">
+          <div class="flex flex-col items-center self-start leading-none ${suitInfo.colorClass}">
+            <span class="text-xs sm:text-base font-black tracking-tighter">${card.rank}</span>
+            <div class="w-2.5 h-2.5 sm:w-3.5 sm:h-3.5 mt-0.5">${suitInfo.svg}</div>
+          </div>
+          <div class="flex items-center justify-center my-auto">
+            ${centerArt}
+          </div>
+          <div class="flex flex-col items-center self-end leading-none rotate-180 ${suitInfo.colorClass}">
+            <span class="text-xs sm:text-base font-black tracking-tighter">${card.rank}</span>
+            <div class="w-2.5 h-2.5 sm:w-3.5 sm:h-3.5 mt-0.5">${suitInfo.svg}</div>
+          </div>
+        </div>
+        <div class="card-face card-back">
+          <div class="card-back-pattern">
+            <span class="text-amber-300/85 text-sm sm:text-lg font-black">♠</span>
+          </div>
+        </div>
+      `;
+
+      slot.appendChild(inner);
+      return slot;
+    }
+
+    /**
+     * ============================================================================
+     * GAME STATE & PERSISTENCE
+     * ============================================================================
+     */
+    const STORAGE_KEY_BANKROLL = 'royal_bj_bankroll_v1';
+    const STORAGE_KEY_STATS = 'royal_bj_stats_v1';
+    const NUM_DECKS = 6;
+    const TOTAL_SHOE_CARDS = NUM_DECKS * 52; // 312
+    const CUT_CARD_THRESHOLD = 65; // Reshuffle when <= 65 cards remain
+
+    let state = {
+      shoe: [],
+      runningCount: 0,
+      bankroll: 1000,
+      currentBet: 0,
+      lastBet: 0,
+      insuranceBet: 0,
+      phase: 'BETTING', // 'BETTING' | 'DEALING' | 'INSURANCE' | 'PLAYER_TURN' | 'DEALER_TURN' | 'GAME_OVER'
+      dealerHand: [],
+      playerHands: [], // Array of { cards: [], bet: number, status: 'playing'|'stand'|'bust'|'blackjack'|'surrender', doubled: boolean, isSplitAces: boolean, outcomeText: '' }
+      activeHandIdx: 0,
+      helperEnabled: false,
+      stats: {
+        hands: 0,
+        wins: 0,
+        losses: 0,
+        pushes: 0,
+        blackjacks: 0
+      }
+    };
+
+    function loadSavedData() {
+      try {
+        const savedBankroll = localStorage.getItem(STORAGE_KEY_BANKROLL);
+        if (savedBankroll !== null && !isNaN(Number(savedBankroll))) {
+          state.bankroll = Math.max(0, Number(savedBankroll));
+        }
+        const savedStats = localStorage.getItem(STORAGE_KEY_STATS);
+        if (savedStats) {
+          state.stats = { ...state.stats, ...JSON.parse(savedStats) };
+        }
+      } catch (e) {
+        // Fallback silently if storage blocked
+      }
+    }
+
+    function savePersistentData() {
+      try {
+        localStorage.setItem(STORAGE_KEY_BANKROLL, String(state.bankroll));
+        localStorage.setItem(STORAGE_KEY_STATS, JSON.stringify(state.stats));
+      } catch (e) {
+        // Fallback silently
+      }
+    }
+
+    /**
+     * ============================================================================
+     * 6-DECK SHOE MANAGEMENT & HI-LO CARD COUNTING
+     * ============================================================================
+     */
+    function buildAndShuffleShoe() {
+      const cards = [];
+      for (let d = 0; d < NUM_DECKS; d++) {
+        for (const suit of Object.keys(SUITS)) {
+          for (const rank of RANKS) {
+            cards.push({ suit, rank, faceDown: false });
+          }
+        }
+      }
+      // Fisher-Yates shuffle
+      for (let i = cards.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [cards[i], cards[j]] = [cards[j], cards[i]];
+      }
+      state.shoe = cards;
+      state.runningCount = 0;
+      CasinoAudio.shuffle();
+      updateShoeUI();
+    }
+
+    function drawCardFromShoe(faceDown = false) {
+      if (state.shoe.length === 0) {
+        buildAndShuffleShoe();
+      }
+      const card = state.shoe.pop();
+      card.faceDown = faceDown;
+      if (!faceDown) {
+        recordCardInCount(card);
+      }
+      updateShoeUI();
+      return card;
+    }
+
+    function recordCardInCount(card) {
+      // Hi-Lo Card Counting System: 2-6 = +1, 7-9 = 0, 10-A = -1
+      if (['2', '3', '4', '5', '6'].includes(card.rank)) {
+        state.runningCount += 1;
+      } else if (['10', 'J', 'Q', 'K', 'A'].includes(card.rank)) {
+        state.runningCount -= 1;
+      }
+    }
+
+    function getTrueCount() {
+      const decksRemaining = Math.max(0.5, state.shoe.length / 52);
+      return state.runningCount / decksRemaining;
+    }
+
+    /**
+     * ============================================================================
+     * HAND EVALUATION & BASIC STRATEGY ADVISOR
+     * ============================================================================
+     */
+    function evaluateHand(cards, includeHidden = true) {
+      let total = 0;
+      let aces = 0;
+
+      for (const c of cards) {
+        if (!includeHidden && c.faceDown) continue;
+        if (c.rank === 'A') {
+          total += 11;
+          aces += 1;
+        } else if (['K', 'Q', 'J', '10'].includes(c.rank)) {
+          total += 10;
+        } else {
+          total += Number(c.rank);
+        }
+      }
+
+      while (total > 21 && aces > 0) {
+        total -= 10;
+        aces -= 1;
+      }
+
+      const isSoft = aces > 0 && total <= 21;
+      const isBlackjack = cards.length === 2 && total === 21;
+      const isBust = total > 21;
+
+      return { total, isSoft, isBlackjack, isBust };
+    }
+
+    function getBasicStrategyHint() {
+      if (state.phase === 'BETTING' || state.phase === 'GAME_OVER') {
+        const tc = getTrueCount();
+        if (tc >= 2) return 'Raise Bet (Favorable Deck!)';
+        return 'Standard Wager';
+      }
+      if (state.phase === 'INSURANCE') {
+        return getTrueCount() >= 3 ? 'Take Insurance (TC ≥ +3)' : 'Decline Insurance';
+      }
+      if (state.phase !== 'PLAYER_TURN') {
+        return 'Wait for Dealer';
+      }
+
+      const hand = state.playerHands[state.activeHandIdx];
+      if (!hand) return '—';
+      const dealerUp = state.dealerHand[0];
+      const dealerVal = dealerUp.rank === 'A' ? 11 : (['K', 'Q', 'J', '10'].includes(dealerUp.rank) ? 10 : Number(dealerUp.rank));
+      const { total, isSoft } = evaluateHand(hand.cards, true);
+
+      const canSplit = hand.cards.length === 2 && getCardPointValue(hand.cards[0]) === getCardPointValue(hand.cards[1]) && state.playerHands.length === 1 && state.bankroll >= hand.bet;
+      const canDouble = hand.cards.length === 2 && state.bankroll >= hand.bet && !hand.isSplitAces;
+
+      // 1. Pairs
+      if (canSplit) {
+        const pairVal = getCardPointValue(hand.cards[0]);
+        if (pairVal === 11 || pairVal === 8) return 'SPLIT';
+        if (pairVal === 9 && ![7, 10, 11].includes(dealerVal)) return 'SPLIT';
+        if (pairVal === 7 && dealerVal <= 7) return 'SPLIT';
+        if (pairVal === 6 && dealerVal >= 2 && dealerVal <= 6) return 'SPLIT';
+        if (pairVal === 4 && (dealerVal === 5 || dealerVal === 6)) return 'SPLIT';
+        if ((pairVal === 2 || pairVal === 3) && dealerVal >= 2 && dealerVal <= 7) return 'SPLIT';
+      }
+
+      // 2. Soft Totals
+      if (isSoft) {
+        if (total >= 19) return 'STAND';
+        if (total === 18) {
+          if (dealerVal >= 3 && dealerVal <= 6 && canDouble) return 'DOUBLE (else Stand)';
+          if (dealerVal <= 8) return 'STAND';
+          return 'HIT';
+        }
+        if (total === 17 && dealerVal >= 3 && dealerVal <= 6 && canDouble) return 'DOUBLE (else Hit)';
+        if ((total === 15 || total === 16) && dealerVal >= 4 && dealerVal <= 6 && canDouble) return 'DOUBLE (else Hit)';
+        if ((total === 13 || total === 14) && (dealerVal === 5 || dealerVal === 6) && canDouble) return 'DOUBLE (else Hit)';
+        return 'HIT';
+      }
+
+      // 3. Hard Totals
+      if (total >= 17) return 'STAND';
+      if (total >= 13 && total <= 16) return dealerVal <= 6 ? 'STAND' : 'HIT';
+      if (total === 12) return (dealerVal >= 4 && dealerVal <= 6) ? 'STAND' : 'HIT';
+      if (total === 11) return canDouble ? 'DOUBLE (else Hit)' : 'HIT';
+      if (total === 10) return (dealerVal <= 9 && canDouble) ? 'DOUBLE (else Hit)' : 'HIT';
+      if (total === 9) return (dealerVal >= 3 && dealerVal <= 6 && canDouble) ? 'DOUBLE (else Hit)' : 'HIT';
+      return 'HIT';
+    }
+
+    function getCardPointValue(card) {
+      if (card.rank === 'A') return 11;
+      if (['K', 'Q', 'J', '10'].includes(card.rank)) return 10;
+      return Number(card.rank);
+    }
+
+    /**
+     * ============================================================================
+     * BETTING PHASE ACTIONS
+     * ============================================================================
+     */
+    function placeChip(amount) {
+      if (state.phase !== 'BETTING') return;
+      if (state.bankroll < amount) return;
+
+      state.bankroll -= amount;
+      state.currentBet += amount;
+      CasinoAudio.chip();
+      savePersistentData();
+      updateAllUI();
+    }
+
+    function clearBet() {
+      if (state.phase !== 'BETTING' || state.currentBet === 0) return;
+      state.bankroll += state.currentBet;
+      state.currentBet = 0;
+      CasinoAudio.chip();
+      savePersistentData();
+      updateAllUI();
+    }
+
+    function rebet() {
+      if (state.phase !== 'BETTING' || state.lastBet <= 0) return;
+      // Return current bet first if any, then place lastBet
+      const available = state.bankroll + state.currentBet;
+      const targetBet = Math.min(state.lastBet, available);
+      if (targetBet <= 0) return;
+
+      state.bankroll = available - targetBet;
+      state.currentBet = targetBet;
+      CasinoAudio.chip();
+      savePersistentData();
+      updateAllUI();
+    }
+
+    /**
+     * ============================================================================
+     * DEALING & HAND FLOW
+     * ============================================================================
+     */
+    function dealInitialHands() {
+      if (state.phase !== 'BETTING' || state.currentBet <= 0) return;
+
+      // Reshuffle if past cut card
+      let reshuffledNote = '';
+      if (state.shoe.length <= CUT_CARD_THRESHOLD) {
+        buildAndShuffleShoe();
+        reshuffledNote = 'Cut card reached — fresh 6-deck shoe shuffled! ';
+      }
+
+      state.lastBet = state.currentBet;
+      state.insuranceBet = 0;
+      state.phase = 'DEALING';
+      state.dealerHand = [];
+      state.playerHands = [{
+        cards: [],
+        bet: state.currentBet,
+        status: 'playing',
+        doubled: false,
+        isSplitAces: false,
+        outcomeText: '',
+        outcomeClass: ''
+      }];
+      state.activeHandIdx = 0;
+
+      setBanner(reshuffledNote + 'Dealing cards...');
+      updateAllUI();
+
+      // Sequential dealing cadence: Player 1 -> Dealer 1 -> Player 2 -> Dealer Hole Card
+      const dealSequence = [
+        () => {
+          state.playerHands[0].cards.push(drawCardFromShoe(false));
+          CasinoAudio.cardSlide();
+          renderTableCards(true);
+        },
+        () => {
+          state.dealerHand.push(drawCardFromShoe(false));
+          CasinoAudio.cardSlide();
+          renderTableCards(true);
+        },
+        () => {
+          state.playerHands[0].cards.push(drawCardFromShoe(false));
+          CasinoAudio.cardSlide();
+          renderTableCards(true);
+        },
+        () => {
+          state.dealerHand.push(drawCardFromShoe(true)); // Hole card face down
+          CasinoAudio.cardSlide();
+          renderTableCards(true);
+        },
+        () => {
+          afterInitialDeal();
+        }
+      ];
+
+      dealSequence.forEach((step, idx) => {
+        setTimeout(step, idx * 240);
+      });
+    }
+
+    function afterInitialDeal() {
+      const dealerUp = state.dealerHand[0];
+      const playerEval = evaluateHand(state.playerHands[0].cards, true);
+
+      // Offer Insurance if Dealer upcard is an Ace
+      if (dealerUp.rank === 'A') {
+        const insCost = Math.floor(state.playerHands[0].bet / 2);
+        if (insCost > 0 && state.bankroll >= insCost) {
+          state.phase = 'INSURANCE';
+          document.getElementById('insurance-cost').textContent = `$${insCost}`;
+          document.getElementById('insurance-prompt').classList.remove('hidden');
+          setBanner('Dealer shows an Ace. Would you like Insurance?');
+          updateAllUI();
+          return;
+        }
+      }
+
+      checkNaturalsAndStartPlayerTurn();
+    }
+
+    function resolveInsurance(takeInsurance) {
+      if (state.phase !== 'INSURANCE') return;
+      document.getElementById('insurance-prompt').classList.add('hidden');
+
+      if (takeInsurance) {
+        const insCost = Math.floor(state.playerHands[0].bet / 2);
+        if (state.bankroll >= insCost) {
+          state.bankroll -= insCost;
+          state.insuranceBet = insCost;
+          CasinoAudio.chip();
+          savePersistentData();
+        }
+      }
+
+      checkNaturalsAndStartPlayerTurn();
+    }
+
+    function checkNaturalsAndStartPlayerTurn() {
+      const dealerEval = evaluateHand(state.dealerHand, true);
+      const playerEval = evaluateHand(state.playerHands[0].cards, true);
+
+      // Check if Dealer has natural Blackjack
+      if (dealerEval.isBlackjack) {
+        revealDealerHoleCard();
+        if (state.insuranceBet > 0) {
+          // Insurance pays 2:1 (plus original insurance stake returned = 3x insuranceBet)
+          state.bankroll += state.insuranceBet * 3;
+        }
+
+        if (playerEval.isBlackjack) {
+          state.playerHands[0].status = 'blackjack';
+          setBanner('Both have Blackjack! Push (Bet Returned).');
+        } else {
+          state.playerHands[0].status = 'stand';
+          setBanner(
+            state.insuranceBet > 0
+              ? 'Dealer has Blackjack! Insurance pays 2:1.'
+              : 'Dealer has Blackjack!'
+          );
+        }
+        finalizeRoundOutcomes();
+        return;
+      }
+
+      // Dealer does NOT have Blackjack
+      if (state.insuranceBet > 0) {
+        setBanner('Dealer does not have Blackjack — Insurance lost.');
+      }
+
+      // Check if Player has natural 21 Blackjack (pays 3:2 immediately)
+      if (playerEval.isBlackjack) {
+        revealDealerHoleCard();
+        state.playerHands[0].status = 'blackjack';
+        finalizeRoundOutcomes();
+        return;
+      }
+
+      // Normal Player Turn begins
+      state.phase = 'PLAYER_TURN';
+      setBanner('Your turn — Hit, Stand, Double, or Split');
+      updateAllUI();
+    }
+
+    /**
+     * ============================================================================
+     * PLAYER ACTIONS: HIT, STAND, DOUBLE DOWN, SPLIT
+     * ============================================================================
+     */
+    function playerHit() {
+      if (state.phase !== 'PLAYER_TURN') return;
+      const hand = state.playerHands[state.activeHandIdx];
+      if (!hand || hand.status !== 'playing') return;
+
+      hand.cards.push(drawCardFromShoe(false));
+      CasinoAudio.cardSlide();
+      renderTableCards(true);
+
+      const evalRes = evaluateHand(hand.cards, true);
+      if (evalRes.isBust) {
+        hand.status = 'bust';
+        CasinoAudio.lose();
+        advanceToNextHandOrDealer();
+      } else if (evalRes.total === 21) {
+        hand.status = 'stand';
+        advanceToNextHandOrDealer();
+      } else {
+        updateAllUI();
+      }
+    }
+
+    function playerStand() {
+      if (state.phase !== 'PLAYER_TURN') return;
+      const hand = state.playerHands[state.activeHandIdx];
+      if (!hand || hand.status !== 'playing') return;
+
+      hand.status = 'stand';
+      advanceToNextHandOrDealer();
+    }
+
+    function playerDouble() {
+      if (state.phase !== 'PLAYER_TURN') return;
+      const hand = state.playerHands[state.activeHandIdx];
+      if (!hand || hand.status !== 'playing' || hand.cards.length !== 2 || hand.isSplitAces) return;
+      if (state.bankroll < hand.bet) return;
+
+      state.bankroll -= hand.bet;
+      state.currentBet += hand.bet;
+      hand.bet *= 2;
+      hand.doubled = true;
+      CasinoAudio.chip();
+      savePersistentData();
+
+      hand.cards.push(drawCardFromShoe(false));
+      CasinoAudio.cardSlide();
+      renderTableCards(true);
+
+      const evalRes = evaluateHand(hand.cards, true);
+      hand.status = evalRes.isBust ? 'bust' : 'stand';
+      if (evalRes.isBust) CasinoAudio.lose();
+
+      setTimeout(() => advanceToNextHandOrDealer(), 350);
+    }
+
+    function playerSplit() {
+      if (state.phase !== 'PLAYER_TURN') return;
+      if (state.playerHands.length !== 1) return;
+      const hand = state.playerHands[0];
+      if (hand.cards.length !== 2) return;
+      if (getCardPointValue(hand.cards[0]) !== getCardPointValue(hand.cards[1])) return;
+      if (state.bankroll < hand.bet) return;
+
+      const splitBet = hand.bet;
+      state.bankroll -= splitBet;
+      state.currentBet += splitBet;
+      CasinoAudio.chip();
+      savePersistentData();
+
+      const isAces = hand.cards[0].rank === 'A';
+      const card1 = hand.cards[0];
+      const card2 = hand.cards[1];
+
+      state.playerHands = [
+        {
+          cards: [card1],
+          bet: splitBet,
+          status: 'playing',
+          doubled: false,
+          isSplitAces: isAces,
+          outcomeText: '',
+          outcomeClass: ''
+        },
+        {
+          cards: [card2],
+          bet: splitBet,
+          status: 'playing',
+          doubled: false,
+          isSplitAces: isAces,
+          outcomeText: '',
+          outcomeClass: ''
+        }
+      ];
+      state.activeHandIdx = 0;
+      renderTableCards(false);
+
+      // Deal 2nd card to Hand 1, then 2nd card to Hand 2
+      setTimeout(() => {
+        state.playerHands[0].cards.push(drawCardFromShoe(false));
+        CasinoAudio.cardSlide();
+        renderTableCards(true);
+      }, 220);
+
+      setTimeout(() => {
+        state.playerHands[1].cards.push(drawCardFromShoe(false));
+        CasinoAudio.cardSlide();
+        renderTableCards(true);
+
+        // Standard casino rule: Split Aces receive only 1 card each
+        if (isAces) {
+          state.playerHands[0].status = 'stand';
+          state.playerHands[1].status = 'stand';
+          setBanner('Split Aces receive one card each — Dealer plays.');
+          setTimeout(() => startDealerTurn(), 500);
+        } else {
+          // Check if Hand 1 hit 21 immediately
+          if (evaluateHand(state.playerHands[0].cards, true).total === 21) {
+            state.playerHands[0].status = 'stand';
+            advanceToNextHandOrDealer();
+          } else {
+            setBanner('Playing Hand 1 of 2');
+            updateAllUI();
+          }
+        }
+      }, 460);
+    }
+
+    function advanceToNextHandOrDealer() {
+      // Look for next playable split hand
+      if (state.activeHandIdx + 1 < state.playerHands.length) {
+        state.activeHandIdx++;
+        const nextHand = state.playerHands[state.activeHandIdx];
+        if (evaluateHand(nextHand.cards, true).total === 21) {
+          nextHand.status = 'stand';
+          startDealerTurn();
+          return;
+        }
+        setBanner(`Playing Hand ${state.activeHandIdx + 1} of ${state.playerHands.length}`);
+        updateAllUI();
+        return;
+      }
+
+      startDealerTurn();
+    }
+
+    /**
+     * ============================================================================
+     * DEALER TURN & SETTLEMENT
+     * ============================================================================
+     */
+    function revealDealerHoleCard() {
+      const holeCard = state.dealerHand[1];
+      if (holeCard && holeCard.faceDown) {
+        holeCard.faceDown = false;
+        recordCardInCount(holeCard);
+        CasinoAudio.cardFlip();
+      }
+      renderTableCards(false);
+    }
+
+    function startDealerTurn() {
+      state.phase = 'DEALER_TURN';
+      revealDealerHoleCard();
+      updateAllUI();
+
+      // If all player hands busted, dealer doesn't need to draw extra cards
+      const anyHandAlive = state.playerHands.some(h => h.status !== 'bust');
+      if (!anyHandAlive) {
+        setTimeout(() => finalizeRoundOutcomes(), 450);
+        return;
+      }
+
+      setBanner('Dealer reveals hole card...');
+
+      const dealerDrawStep = () => {
+        const dEval = evaluateHand(state.dealerHand, true);
+        // Dealer hits on <= 16 (including soft 16), stands on all 17s
+        if (dEval.total < 17) {
+          state.dealerHand.push(drawCardFromShoe(false));
+          CasinoAudio.cardSlide();
+          renderTableCards(true);
+          updateScoresUI();
+          setTimeout(dealerDrawStep, 520);
+        } else {
+          setTimeout(() => finalizeRoundOutcomes(), 400);
+        }
+      };
+
+      setTimeout(dealerDrawStep, 550);
+    }
+
+    function finalizeRoundOutcomes() {
+      state.phase = 'GAME_OVER';
+      const dealerEval = evaluateHand(state.dealerHand, true);
+
+      let totalPayout = 0;
+      let netProfit = -state.playerHands.reduce((sum, h) => sum + h.bet, 0) - state.insuranceBet;
+      if (dealerEval.isBlackjack && state.insuranceBet > 0) {
+        netProfit += state.insuranceBet * 3;
+      }
+
+      let roundWonAny = false;
+      let roundLostAny = false;
+      let hitBlackjack = false;
+
+      state.playerHands.forEach(hand => {
+        const pEval = evaluateHand(hand.cards, true);
+        state.stats.hands++;
+
+        // 1. Natural Blackjack (only on unsplit 2-card hand)
+        if (hand.status === 'blackjack' && state.playerHands.length === 1) {
+          if (dealerEval.isBlackjack) {
+            hand.outcomeText = 'PUSH';
+            hand.outcomeClass = 'bg-slate-700 text-slate-200 border-slate-500';
+            totalPayout += hand.bet;
+            state.stats.pushes++;
+          } else {
+            // 3:2 Payout
+            const winAmount = hand.bet + Math.floor(hand.bet * 1.5);
+            hand.outcomeText = `BLACKJACK! +$${Math.floor(hand.bet * 1.5)}`;
+            hand.outcomeClass = 'bg-amber-500 text-slate-950 border-amber-200';
+            totalPayout += winAmount;
+            state.stats.wins++;
+            state.stats.blackjacks++;
+            roundWonAny = true;
+            hitBlackjack = true;
+          }
+          return;
+        }
+
+        // 2. Player Bust
+        if (hand.status === 'bust' || pEval.isBust) {
+          hand.outcomeText = `BUST (-$${hand.bet})`;
+          hand.outcomeClass = 'bg-rose-600 text-white border-rose-300';
+          state.stats.losses++;
+          roundLostAny = true;
+          return;
+        }
+
+        // 3. Dealer Bust
+        if (dealerEval.isBust) {
+          hand.outcomeText = `DEALER BUST! +$${hand.bet}`;
+          hand.outcomeClass = 'bg-emerald-500 text-slate-950 border-emerald-200';
+          totalPayout += hand.bet * 2;
+          state.stats.wins++;
+          roundWonAny = true;
+          return;
+        }
+
+        // 4. Compare Totals
+        if (pEval.total > dealerEval.total) {
+          hand.outcomeText = `WIN! +$${hand.bet}`;
+          hand.outcomeClass = 'bg-emerald-500 text-slate-950 border-emerald-200';
+          totalPayout += hand.bet * 2;
+          state.stats.wins++;
+          roundWonAny = true;
+        } else if (pEval.total < dealerEval.total) {
+          hand.outcomeText = `DEALER WINS (-$${hand.bet})`;
+          hand.outcomeClass = 'bg-rose-600 text-white border-rose-300';
+          state.stats.losses++;
+          roundLostAny = true;
+        } else {
+          hand.outcomeText = 'PUSH (Bet Returned)';
+          hand.outcomeClass = 'bg-slate-700 text-slate-200 border-slate-400';
+          totalPayout += hand.bet;
+          state.stats.pushes++;
+        }
+      });
+
+      state.bankroll += totalPayout;
+      netProfit += totalPayout;
+      savePersistentData();
+
+      // Sound & Banner Summary
+      if (hitBlackjack) {
+        CasinoAudio.blackjack();
+        setBanner(`🎉 BLACKJACK! Pays 3:2 (+$${netProfit})`);
+      } else if (netProfit > 0) {
+        CasinoAudio.win();
+        setBanner(`🏆 You Win! Net Profit: +$${netProfit}`);
+      } else if (netProfit < 0) {
+        if (!roundLostAny || state.playerHands.length > 1) CasinoAudio.lose();
+        setBanner(
+          dealerEval.isBlackjack
+            ? `Dealer Blackjack! (${netProfit < 0 ? '-$' + Math.abs(netProfit) : '$0'})`
+            : `House Wins (-$${Math.abs(netProfit)})`
+        );
+      } else {
+        CasinoAudio.push();
+        setBanner('🤝 Push — Wager Returned');
+      }
+
+      updateAllUI();
+
+      // Check if player is completely out of chips
+      if (state.bankroll <= 0) {
+        setTimeout(() => {
+          document.getElementById('broke-modal').classList.remove('hidden');
+        }, 900);
+      }
+    }
+
+    function prepareNextRound(autoRebetAndDeal = false) {
+      document.getElementById('insurance-prompt').classList.add('hidden');
+      state.phase = 'BETTING';
+      state.dealerHand = [];
+      state.playerHands = [];
+      state.currentBet = 0;
+      state.insuranceBet = 0;
+
+      if (state.bankroll <= 0) {
+        document.getElementById('broke-modal').classList.remove('hidden');
+        updateAllUI();
+        return;
+      }
+
+      if (autoRebetAndDeal && state.lastBet > 0) {
+        const wager = Math.min(state.lastBet, state.bankroll);
+        state.bankroll -= wager;
+        state.currentBet = wager;
+        savePersistentData();
+        dealInitialHands();
+      } else {
+        setBanner('Place your wager below to deal a hand');
+        updateAllUI();
+      }
+    }
+
+    function resetBankroll() {
+      state.bankroll = 1000;
+      state.currentBet = 0;
+      state.lastBet = 0;
+      state.phase = 'BETTING';
+      state.dealerHand = [];
+      state.playerHands = [];
+      document.getElementById('broke-modal').classList.add('hidden');
+      document.getElementById('insurance-prompt').classList.add('hidden');
+      CasinoAudio.chip();
+      savePersistentData();
+      setBanner('Bankroll reset to $1,000 — Place your wager!');
+      updateAllUI();
+    }
+
+    /**
+     * ============================================================================
+     * UI RENDERING & SYNCHRONIZATION
+     * ============================================================================
+     */
+    function setBanner(text) {
+      const bannerEl = document.getElementById('banner-text');
+      bannerEl.textContent = text;
+    }
+
+    function toggleHelper() {
+      state.helperEnabled = !state.helperEnabled;
+      document.getElementById('helper-state').textContent = state.helperEnabled ? 'ON' : 'OFF';
+      const bar = document.getElementById('helper-bar');
+      if (state.helperEnabled) {
+        bar.classList.remove('hidden');
+      } else {
+        bar.classList.add('hidden');
+      }
+      updateHelperUI();
+    }
+
+    function toggleStatsModal(show) {
+      const modal = document.getElementById('stats-modal');
+      if (show) {
+        const s = state.stats;
+        const decided = s.wins + s.losses;
+        const winRate = decided > 0 ? Math.round((s.wins / decided) * 100) : 0;
+        document.getElementById('stat-hands').textContent = s.hands;
+        document.getElementById('stat-winrate').textContent = `${winRate}%`;
+        document.getElementById('stat-wins').textContent = s.wins;
+        document.getElementById('stat-bjs').textContent = s.blackjacks;
+        document.getElementById('stat-losses').textContent = s.losses;
+        document.getElementById('stat-pushes').textContent = s.pushes;
+        modal.classList.remove('hidden');
+      } else {
+        modal.classList.add('hidden');
+      }
+    }
+
+    function updateShoeUI() {
+      const rem = state.shoe.length;
+      const pct = Math.max(0, Math.min(100, (rem / TOTAL_SHOE_CARDS) * 100));
+      document.getElementById('shoe-bar').style.width = `${pct}%`;
+      document.getElementById('shoe-count').textContent = rem;
+    }
+
+    function updateHelperUI() {
+      if (!state.helperEnabled) return;
+      document.getElementById('strategy-advice').textContent = getBasicStrategyHint();
+      const rc = state.runningCount;
+      const tc = getTrueCount();
+      document.getElementById('running-count').textContent = `RC ${rc > 0 ? '+' + rc : rc}`;
+      document.getElementById('true-count').textContent = `TC ${tc > 0 ? '+' + tc.toFixed(1) : tc.toFixed(1)}`;
+    }
+
+    function renderTableCards(animateLastCard = false) {
+      // 1. Render Dealer Cards
+      const dealerContainer = document.getElementById('dealer-cards');
+      dealerContainer.innerHTML = '';
+      state.dealerHand.forEach((card, idx) => {
+        const shouldAnim = animateLastCard && idx === state.dealerHand.length - 1;
+        dealerContainer.appendChild(createCardElement(card, shouldAnim));
+      });
+
+      // 2. Render Player Hand(s)
+      const playerContainer = document.getElementById('player-hands-container');
+      playerContainer.innerHTML = '';
+
+      if (state.playerHands.length === 0) {
+        // Placeholder ghost spot when betting
+        const placeholder = document.createElement('div');
+        placeholder.className = 'w-[74px] sm:w-[102px] h-[104px] sm:h-[146px] rounded-xl border-2 border-dashed border-amber-300/25 flex items-center justify-center text-[11px] font-bold uppercase tracking-widest text-amber-200/35';
+        placeholder.textContent = '21';
+        playerContainer.appendChild(placeholder);
+        return;
+      }
+
+      const isSplit = state.playerHands.length > 1;
+
+      state.playerHands.forEach((hand, hIdx) => {
+        const isCurrentActive = state.phase === 'PLAYER_TURN' && hIdx === state.activeHandIdx;
+        const handBox = document.createElement('div');
+        handBox.className = `flex flex-col items-center ${isSplit ? 'split-hand-box' : ''} ${isCurrentActive && isSplit ? 'split-hand-active' : ''}`;
+
+        // Cards row
+        const cardsRow = document.createElement('div');
+        cardsRow.className = 'flex items-center justify-center min-h-[104px] sm:min-h-[148px]';
+        hand.cards.forEach((card, cIdx) => {
+          const shouldAnim = animateLastCard && hIdx === state.activeHandIdx && cIdx === hand.cards.length - 1;
+          cardsRow.appendChild(createCardElement(card, shouldAnim));
+        });
+        handBox.appendChild(cardsRow);
+
+        // Hand Score & Bet Meta Row
+        const evalInfo = evaluateHand(hand.cards, true);
+        const metaRow = document.createElement('div');
+        metaRow.className = 'mt-2 flex items-center gap-2';
+
+        const scoreLabel = evalInfo.isBlackjack && !isSplit
+          ? 'BJ • 21'
+          : (evalInfo.isSoft ? `${evalInfo.total - 10}/${evalInfo.total}` : `${evalInfo.total}`);
+
+        metaRow.innerHTML = `
+          <span class="mono text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-black/65 border border-white/25 text-white shadow">
+            ${scoreLabel}
+          </span>
+          ${isSplit ? `<span class="mono text-[11px] font-bold text-amber-300">$${hand.bet}</span>` : ''}
+        `;
+        handBox.appendChild(metaRow);
+
+        // Outcome Badge if settled
+        if (hand.outcomeText) {
+          const badge = document.createElement('div');
+          badge.className = `banner-pop mt-1.5 px-3 py-0.5 rounded-full border text-[11px] font-black tracking-wide shadow-md ${hand.outcomeClass}`;
+          badge.textContent = hand.outcomeText;
+          handBox.appendChild(badge);
+        }
+
+        playerContainer.appendChild(handBox);
+      });
+    }
+
+    function updateScoresUI() {
+      const dealerBadge = document.getElementById('dealer-score-badge');
+      if (state.dealerHand.length === 0) {
+        dealerBadge.classList.add('hidden');
+      } else {
+        dealerBadge.classList.remove('hidden');
+        const hasHidden = state.dealerHand.some(c => c.faceDown);
+        const dEval = evaluateHand(state.dealerHand, !hasHidden);
+        dealerBadge.textContent = hasHidden
+          ? `${dEval.total}`
+          : (dEval.isSoft ? `${dEval.total - 10}/${dEval.total}` : `${dEval.total}`);
+      }
+    }
+
+    function updateAllUI() {
+      renderTableCards(false);
+      updateScoresUI();
+      updateShoeUI();
+      updateHelperUI();
+
+      // Bankroll & Current Bet
+      document.getElementById('bankroll-display').textContent = `$${state.bankroll.toLocaleString()}`;
+      document.getElementById('current-bet-display').textContent = `$${state.currentBet.toLocaleString()}`;
+
+      // Bottom Control Panels Visibility
+      const ctrlBetting = document.getElementById('controls-betting');
+      const ctrlPlaying = document.getElementById('controls-playing');
+      const ctrlGameOver = document.getElementById('controls-gameover');
+
+      ctrlBetting.classList.add('hidden');
+      ctrlPlaying.classList.add('hidden');
+      ctrlGameOver.classList.add('hidden');
+
+      if (state.phase === 'BETTING') {
+        ctrlBetting.classList.remove('hidden');
+        // Enable/disable chips based on bankroll
+        [10, 25, 50, 100].forEach(val => {
+          document.getElementById(`chip-btn-${val}`).disabled = state.bankroll < val;
+        });
+        document.getElementById('btn-clear').disabled = state.currentBet === 0;
+        document.getElementById('btn-rebet').disabled = state.lastBet <= 0 || (state.bankroll + state.currentBet) <= 0;
+        document.getElementById('btn-deal').disabled = state.currentBet <= 0;
+      } else if (state.phase === 'PLAYER_TURN') {
+        ctrlPlaying.classList.remove('hidden');
+        const hand = state.playerHands[state.activeHandIdx];
+        const canDouble = hand && hand.cards.length === 2 && state.bankroll >= hand.bet && !hand.isSplitAces;
+        const canSplit = hand && hand.cards.length === 2 &&
+          state.playerHands.length === 1 &&
+          getCardPointValue(hand.cards[0]) === getCardPointValue(hand.cards[1]) &&
+          state.bankroll >= hand.bet;
+
+        document.getElementById('btn-hit').disabled = false;
+        document.getElementById('btn-stand').disabled = false;
+        document.getElementById('btn-double').disabled = !canDouble;
+        document.getElementById('btn-split').disabled = !canSplit;
+      } else if (state.phase === 'GAME_OVER') {
+        ctrlGameOver.classList.remove('hidden');
+        document.getElementById('btn-rebet-deal').disabled = state.bankroll <= 0 || state.lastBet <= 0;
+      }
+    }
+
+    // Initialize game on load
+    window.addEventListener('DOMContentLoaded', () => {
+      loadSavedData();
+      buildAndShuffleShoe();
+      updateAllUI();
+      if (state.bankroll <= 0) {
+        document.getElementById('broke-modal').classList.remove('hidden');
+      }
+    });
+  </script>
+</body>
+</html>
